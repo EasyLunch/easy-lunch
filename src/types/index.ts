@@ -100,7 +100,8 @@ export type TipoPlato =
   | 'wrap'
   | 'tarta'
   | 'postre'
-  | 'sin-tacc';
+  | 'sin-tacc'
+  | 'gourmet';
 
 export const TIPOS_PLATO: { value: TipoPlato; label: string; emoji: string; color: string }[] = [
   { value: 'clasico',     label: 'Clásico',     emoji: '🍽', color: 'bg-blue-100 text-blue-700' },
@@ -111,6 +112,7 @@ export const TIPOS_PLATO: { value: TipoPlato; label: string; emoji: string; colo
   { value: 'tarta',       label: 'Tarta',       emoji: '🥧', color: 'bg-orange-100 text-orange-700' },
   { value: 'postre',      label: 'Postre',      emoji: '🍮', color: 'bg-pink-100 text-pink-700' },
   { value: 'sin-tacc',   label: 'Sin TACC',    emoji: '🌾', color: 'bg-purple-100 text-purple-700' },
+  { value: 'gourmet',    label: 'Gourmet',     emoji: '🍷', color: 'bg-rose-100 text-rose-700' },
 ];
 
 export type TipoIngredientePlato = 'insumo' | 'subreceta';
