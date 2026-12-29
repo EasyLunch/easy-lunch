@@ -92,6 +92,37 @@ export interface PedidosProduccion {
   dias: DiaProduccion[]
 }
 
+// ─── Ensaladas: unificar categorías ("Las ensaladas más pedidas", "Las ensaladas más variadas"…) ────
+/** Nombre corto de una ensalada: sin "Ensalada " adelante y sin la descripción después de ":". */
+function nombreCortoEnsalada(t: string): string {
+  return claveNombre(t.replace(/^\s*(xl\s+)?ensalada\s+/i, '$1').split(':')[0])
+}
+
+/**
+ * Todas las categorías de ensaladas (menos la guarnición) se suman en "Ensaladas", y las que tienen el mismo
+ * nombre corto (César, Yamatún, Crispy…) quedan en una sola línea con el nombre que usa la categoría "Ensaladas"
+ * (si no está, el más pedido). Así producción ve el total de cada ensalada junto, venga del local o de la app.
+ */
+export function unificarEnsaladas(items: ItemProduccion[]): ItemProduccion[] {
+  const esEnsalada = (c: string) => /ensalad/i.test(c) && !/guarn/i.test(c)
+  const elegido = new Map<string, { nombre: string; prioridad: number; cant: number }>()
+  for (const it of items) {
+    if (!esEnsalada(it.categoria)) continue
+    const corto = nombreCortoEnsalada(it.plato)
+    const nombre = it.plato.trim().replace(/^xl\s+/i, '')
+    const prioridad = normalizarTexto(it.categoria) === 'ensaladas' ? 1 : 0
+    const prev = elegido.get(corto)
+    if (!prev || prioridad > prev.prioridad || (prioridad === prev.prioridad && it.cant > prev.cant))
+      elegido.set(corto, { nombre, prioridad, cant: it.cant })
+  }
+  return items.map(it => {
+    if (!esEnsalada(it.categoria)) return it
+    const e = elegido.get(nombreCortoEnsalada(it.plato))
+    const xl = /^\s*xl\s+/i.test(it.plato) ? 'XL ' : ''
+    return { ...it, categoria: 'Ensaladas', plato: e ? xl + e.nombre : it.plato }
+  })
+}
+
 // ─── Resultado ───────────────────────────────────────────────────────────────
 
 export interface LineaPlato {
@@ -228,9 +259,9 @@ export function calcularProduccion(
   const soloDescartables = (sr: SubReceta) =>
     sr.ingredientes.length > 0 && sr.ingredientes.every(si => insMap.get(si.insumo_id)?.categoria === 'descartables')
 
-  // 1) Líneas de platos (sumando por categoría + nombre del sistema)
+  // 1) Líneas de platos (sumando por categoría + nombre del sistema; ensaladas unificadas)
   const lineas = new Map<string, LineaPlato>()
-  for (const it of items) {
+  for (const it of unificarEnsaladas(items)) {
     const xl = esXL(it.plato, it.categoria)
     const nombre = it.plato.trim()
     const k = it.categoria + '|' + claveNombre(nombre) + '|' + it.tipo
